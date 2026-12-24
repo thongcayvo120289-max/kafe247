@@ -476,7 +476,7 @@ async function loadReport(){
  const [from,to]=rangeDays(S.range);const seq=++repSeq;
  let days=[],imps=[],hist=[];
  if(S.range==='today'){days=[{day:S.day,orders:S.today.orders||[]}];imps=S.imports.filter(i=>i.day===S.day)}
- else if(db){
+ else if(S.pin){
   try{
    const r=await api('report',from,to);imps=r.imports;hist=r.history||[];
    const g={};for(const o of r.orders)(g[o.day]=g[o.day]||[]).push(o);days=Object.entries(g).map(([day,orders])=>({day,orders}));
@@ -548,14 +548,14 @@ let busy=false;
 async function refresh(){
  if(!S.pin||busy)return;busy=true;
  try{
-  const r=await api('getAll');db=true;
+  const r=await api('getAll');const first=!db;db=true;
   S.me=r.me.name;S.role=r.me.role;S.products=r.products;S.items=r.items;S.staff=r.staff;S.imports=r.imports;
   if(r.day&&r.day!==S.day)S.day=r.day;
   const ids=new Set(r.orders.map(o=>o.id));
   S.today={orders:[...r.orders,...pending.filter(p=>p.o.day===S.day&&!ids.has(p.o.id)).map(p=>p.o)]};
   applyRole();renderMenu();renderProds();renderItems();renderImports();renderStaff();
   if(!document.querySelector('#ilines select:focus'))renderILines();
-  if(location.hash==='#doanh-thu'&&S.range==='today')loadReport();
+  if(location.hash==='#doanh-thu'&&(S.range==='today'||first))loadReport();
   updStatus();
  }catch(e){
   const m=errMsg(e);
