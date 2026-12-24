@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-180.png">
 <title>Kafe 247 – Bán hàng</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#17110d);--ink:light-dark(#22160f,#f4ece4);--mut:light-dark(#7a6a5e,#b4a597);
@@ -278,7 +278,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24g';
+const APPV='2026-12-24h';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -642,7 +642,15 @@ let busy=false;
 async function refresh(){
  if(!S.pin||busy)return;busy=true;
  try{
-  const r=await api('getAll');const first=!db;db=true;
+  applyAll(await api('getAll'));
+ }catch(e){
+  const m=errMsg(e);
+  if(/PIN/.test(m)){S.pin='';ls.set('k247.pin','');showLogin(m)}else setStatus('Mất mạng, đang thử lại…');
+ }
+ busy=false;
+}
+function applyAll(r){
+ {const first=!db;db=true;
   S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true,menu:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;ls.set('k247.menu',{p:r.products,i:r.items});S.staff=r.staff;S.imports=r.imports;
   if(r.day&&r.day!==S.day)S.day=r.day;
   const ids=new Set(r.orders.map(o=>o.id));
@@ -651,11 +659,7 @@ async function refresh(){
   if(!document.querySelector('#ilines select:focus'))renderILines();
   if(location.hash==='#doanh-thu'&&(S.range==='today'||first))loadReport();
   updStatus();
- }catch(e){
-  const m=errMsg(e);
-  if(/PIN/.test(m)){S.pin='';ls.set('k247.pin','');showLogin(m)}else setStatus('Mất mạng, đang thử lại…');
  }
- busy=false;
 }
 function applyRole(){
  $('meName').textContent=S.me;$('meRole').textContent=S.role==='owner'?'Chủ quán':'Nhân viên';
@@ -669,7 +673,7 @@ function applyRole(){
 function showLogin(msg){$('login').classList.remove('hide');$('lerr').textContent=msg||'';$('pin').value='';setTimeout(()=>$('pin').focus(),50)}
 $('lf').onsubmit=async e=>{e.preventDefault();const p=$('pin').value.trim();if(!p)return;
  $('lerr').textContent='Đang kiểm tra…';
- try{S.pin=p;const w=await api('login');S.me=w.name;S.role=w.role;ls.set('k247.pin',p);$('login').classList.add('hide');toast('Xin chào '+w.name);await refresh();flush()}
+ try{S.pin=p;const w=await api('login');S.me=w.name;S.role=w.role;ls.set('k247.pin',p);$('login').classList.add('hide');toast('Xin chào '+w.name);if(w.all)applyAll(w.all);else await refresh();flush()}
  catch(err){S.pin='';$('lerr').textContent=errMsg(err)}};
 $('logout').onclick=()=>{S.pin='';S.me='';S.role='';$('meName').textContent='';$('meRole').textContent='';ls.set('k247.pin','');showLogin('')};
 setInterval(()=>{if(!document.hidden)refresh()},30000);
