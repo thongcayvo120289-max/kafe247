@@ -273,7 +273,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24d';
+const APPV='2026-12-24e';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -613,8 +613,8 @@ function renderStaff(){
  $('stable').tBodies[0].innerHTML=S.staff.length?S.staff.map(s=>'<tr><td><b>'+esc(s.name)+'</b><span class="mi">'+[s.phone,s.pin?'PIN '+s.pin:'',s.active===false?'Đã nghỉ':'Đang làm',PERMS.filter(([k,,d])=>s[k]===undefined?d:s[k]).map(([,l])=>l.split(' ')[0]+' '+l.split(' ')[1]).join(', ')].filter(Boolean).map(esc).join(' · ')+'</span></td><td>'+esc(s.phone||'')+'</td><td>'+esc(s.pin||'')+'</td><td>'+(s.active===false?'Đã nghỉ':'Đang làm')+'</td><td><button class="ghost" data-se="'+esc(s.id)+'">Sửa</button></td></tr>').join(''):'<tr><td colspan="5" class="muted">Chưa có nhân viên. Bấm “+ Nhân viên” để thêm.</td></tr>';
 }
 function staffForm(s={}){return '<h2>'+(s.id?'Sửa nhân viên':'Thêm nhân viên')+'</h2><div class="form" style="grid-template-columns:minmax(0,1fr)"><label>Tên<input name="name" required value="'+esc(s.name)+'"></label><label>Điện thoại<input name="phone" inputmode="tel" value="'+esc(s.phone||'')+'"></label><label>Mã PIN đăng nhập (4–6 số)<input name="pin" inputmode="numeric" required value="'+esc(s.pin||'')+'"></label><label><span><input type="checkbox" name="active" style="width:auto;min-height:0"'+(s.active===false?'':' checked')+'> Đang làm</span></label>'+
- '<fieldset class="perm"><legend>Quyền (bán hàng thì ai cũng có)</legend>'+PERMS.map(([k,l,d])=>'<label><input type="checkbox" name="'+k+'"'+((s[k]===undefined?d:s[k])?' checked':'')+'> '+l+'</label>').join('')+'<p class="muted small">Doanh thu các ngày khác, lợi nhuận, thực đơn và nhân viên chỉ chủ quán xem được.</p></fieldset></div>'}
-const PERMS=[['nhap','Nhập hàng và ghi chi phí',true],['xem','Xem doanh thu hôm nay',true],['huy','Huỷ đơn trong ngày',false],['gia','Xem giá nhập, tiền nhập và khoản chi',false]];
+ '<fieldset class="perm"><legend>Quyền (bán hàng thì ai cũng có)</legend>'+PERMS.map(([k,l,d])=>'<label><input type="checkbox" name="'+k+'"'+((s[k]===undefined?d:s[k])?' checked':'')+'> '+l+'</label>').join('')+'<p class="muted small">Doanh thu các ngày khác, lợi nhuận và nhân viên chỉ chủ quán xem được. Muốn bỏ món thì bỏ dấu “Hiện trên màn hình bán”, số bán cũ vẫn giữ.</p></fieldset></div>'}
+const PERMS=[['nhap','Nhập hàng và ghi chi phí',true],['xem','Xem doanh thu hôm nay',true],['huy','Huỷ đơn trong ngày',false],['gia','Xem giá nhập, tiền nhập và khoản chi',false],['menu','Sửa thực đơn (thêm món, sửa giá, ẩn món)',false]];
 const staffData=f=>({name:f.name.value.trim(),phone:f.phone.value.trim(),pin:f.pin.value.trim(),active:f.active.checked,...Object.fromEntries(PERMS.map(([k])=>[k,f[k].checked]))});
 $('newstaff').onclick=()=>modal(staffForm(),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',d);refresh();toast('Đã thêm '+d.name)});
 $('stable').addEventListener('click',e=>{const b=e.target.closest('[data-se]');if(!b)return;const s=S.staff.find(x=>x.id===b.dataset.se);modal(staffForm(s),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',{id:s.id,...d});refresh();toast('Đã lưu')})});
@@ -631,7 +631,7 @@ async function refresh(){
  if(!S.pin||busy)return;busy=true;
  try{
   const r=await api('getAll');const first=!db;db=true;
-  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;S.staff=r.staff;S.imports=r.imports;
+  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true,menu:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;S.staff=r.staff;S.imports=r.imports;
   if(r.day&&r.day!==S.day)S.day=r.day;
   const ids=new Set(r.orders.map(o=>o.id));
   S.today={orders:[...r.orders,...pending.filter(p=>p.o.day===S.day&&!ids.has(p.o.id)).map(p=>p.o)]};
@@ -647,11 +647,11 @@ async function refresh(){
 }
 function applyRole(){
  $('meName').textContent=S.me;$('meRole').textContent=S.role==='owner'?'Chủ quán':'Nhân viên';
- $('navKho').classList.toggle('hide',S.role!=='owner');
- const P=S.perm||{};$('navNhap').classList.toggle('hide',!P.nhap);$('navDt').classList.toggle('hide',!P.xem&&!P.huy);document.querySelectorAll('.onlyxem').forEach(x=>x.classList.toggle('hide',!P.xem));$('sosec').classList.toggle('hide',!P.gia);
+ const P=S.perm||{},own=S.role==='owner';$('navKho').classList.toggle('hide',!own&&!P.menu);
+ document.querySelectorAll('#khotabs [data-k=ton],#khotabs [data-k=nv]').forEach(b=>b.classList.toggle('hide',!own));if(!own&&S.kt!=='menu')khoTab('menu');$('navNhap').classList.toggle('hide',!P.nhap);$('navDt').classList.toggle('hide',!P.xem&&!P.huy);document.querySelectorAll('.onlyxem').forEach(x=>x.classList.toggle('hide',!P.xem));$('sosec').classList.toggle('hide',!P.gia);
  if((!P.nhap&&location.hash==='#nhap')||(!P.xem&&!P.huy&&location.hash==='#doanh-thu'))location.hash='#ban';
  $('newitem').classList.toggle('hide',S.role!=='owner');
- if(S.role!=='owner'&&location.hash==='#kho')location.hash='#ban';
+ if(!own&&!P.menu&&location.hash==='#kho')location.hash='#ban';
  renderRanges();
 }
 function showLogin(msg){$('login').classList.remove('hide');$('lerr').textContent=msg||'';$('pin').value='';setTimeout(()=>$('pin').focus(),50)}
