@@ -110,9 +110,9 @@ tr.low td{background:light-dark(#fdecea,#3a1a15)}
 .box{background:var(--card);border-radius:16px;padding:16px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 label{font-size:14px;color:var(--mut);display:grid;gap:4px}
-.il{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) auto 44px;gap:6px;align-items:center;margin-bottom:6px}
+.il{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.1fr) auto 44px;gap:6px;align-items:center;margin-bottom:6px}
 .il .lt{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:600px){.il{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.il select{grid-column:1/-1}.il .lt{grid-column:1/3;text-align:left}}
+@media(max-width:600px){.il{grid-template-columns:minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.1fr) 44px}.il select[data-f=item]{grid-column:1/-1}.il .lt{grid-column:1/-1;text-align:left}.il [data-rm]{grid-row:2;grid-column:4}}
 .void td{text-decoration:line-through;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-weight:600;max-width:90vw}
 .status{font-size:13px;padding:2px 10px;border-radius:99px;background:#ffffff22}
@@ -175,16 +175,11 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
  <div class="two">
   <section class="box">
    <h2>Phiếu nhập hàng</h2>
-   <div class="form">
-    <label>Nhà cung cấp<input id="sup" list="suplist" placeholder="VD: Mối nước ngọt" autocomplete="off"></label>
-    <label>Ghi chú<input id="inote" placeholder="Không bắt buộc" autocomplete="off"></label>
-   </div>
    <h3>Hàng nhập</h3>
    <div id="ilines"></div>
    <div class="row"><button class="ghost" id="addline">+ Thêm dòng</button><button class="ghost" id="newitem">+ Hàng hoá mới</button></div>
    <div class="tot"><span>Tổng tiền nhập</span><span id="itot">0</span></div>
    <button class="prim go" id="saveimp">Lưu phiếu nhập</button>
-   <datalist id="suplist"></datalist>
   </section>
   <section>
    <div class="box" style="margin-bottom:16px">
@@ -279,7 +274,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24i';
+const APPV='2026-12-24j';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -408,11 +403,13 @@ function updStatus(){setStatus(!db?'Đang kết nối…':(pending.length?pendin
 
 /* ---------- Nhập hàng ---------- */
 function itemOpts(sel){return '<option value="">Chọn hàng…</option>'+[...S.items].sort((a,b)=>(a.name||'').localeCompare(b.name||'','vi')).map(i=>'<option value="'+esc(i.id)+'"'+(i.id===sel?' selected':'')+'>'+esc(i.name)+' ('+esc(inUnit(i))+')</option>').join('')}
-function newLine(){return {k:rid(),item:'',qty:'',cost:''}}
+function newLine(){return {k:rid(),item:'',qty:'',cost:'',unit:''}}
+const UNITS=['kí','chai','lít','bình','lon'];
+const unitOpts=l=>{const it=S.items.find(i=>i.id===l.item);const u=[...new Set([inUnit(it),it?.unit,...UNITS].filter(Boolean))];const cur=l.unit||u[0];return u.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join('')};
 if(!S.ilines.length)S.ilines=[newLine()];
-const qtyPh=l=>{const it=S.items.find(i=>i.id===l.item);return it?'SL ('+inUnit(it)+')':'SL'};
+const qtyPh=l=>'Số lượng';
 function renderILines(){
- $('ilines').innerHTML=S.ilines.map(l=>'<div class="il" data-k="'+l.k+'"><select data-f="item" aria-label="Hàng hoá">'+itemOpts(l.item)+'</select><input data-f="qty" inputmode="decimal" placeholder="'+esc(qtyPh(l))+'" value="'+esc(l.qty)+'" aria-label="Số lượng"><input data-f="cost" inputmode="numeric" placeholder="Đơn giá" value="'+esc(l.cost)+'" aria-label="Đơn giá nhập"><span class="lt">'+fmt(lineTot(l))+'</span><button data-rm aria-label="Xoá dòng" class="ghost">×</button></div>').join('');
+ $('ilines').innerHTML=S.ilines.map(l=>'<div class="il" data-k="'+l.k+'"><select data-f="item" aria-label="Hàng hoá">'+itemOpts(l.item)+'</select><input data-f="qty" inputmode="decimal" placeholder="'+esc(qtyPh(l))+'" value="'+esc(l.qty)+'" aria-label="Số lượng"><select data-f="unit" aria-label="Đơn vị">'+unitOpts(l)+'</select><input data-f="cost" inputmode="numeric" placeholder="Đơn giá" value="'+esc(l.cost)+'" aria-label="Đơn giá nhập"><span class="lt">'+fmt(lineTot(l))+'</span><button data-rm aria-label="Xoá dòng" class="ghost">×</button></div>').join('');
  itot();
 }
 const num=v=>+String(v).replace(/[^\d.,]/g,'').replace(',','.')||0;
@@ -421,7 +418,7 @@ function itot(){$('itot').textContent=fmt(S.ilines.reduce((s,l)=>s+lineTot(l),0)
 $('ilines').addEventListener('input',e=>{
  const row=e.target.closest('.il');if(!row)return;const l=S.ilines.find(x=>x.k===row.dataset.k);
  l[e.target.dataset.f]=e.target.value;
- if(e.target.dataset.f==='item'){const it=S.items.find(i=>i.id===l.item);if(it?.lastCost&&!l.cost){l.cost=String(it.lastCost);row.querySelector('[data-f=cost]').value=l.cost}row.querySelector('[data-f=qty]').placeholder=qtyPh(l)}
+ if(e.target.dataset.f==='item'){const it=S.items.find(i=>i.id===l.item);if(it?.lastCost&&!l.cost){l.cost=String(it.lastCost);row.querySelector('[data-f=cost]').value=l.cost}l.unit='';row.querySelector('[data-f=unit]').innerHTML=unitOpts(l)}
  row.querySelector('.lt').textContent=fmt(lineTot(l));itot();
 });
 $('ilines').addEventListener('change',e=>{if(e.target.tagName==='SELECT')e.target.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -446,22 +443,20 @@ async function createItem(f){
 }
 $('newitem').onclick=$('newitem2').onclick=()=>modal(itemForm(),async f=>{const id=await createItem(f);if(id===false)return false;if(location.hash==='#nhap'){const l=S.ilines.find(x=>!x.item)||(S.ilines.push(newLine()),S.ilines.at(-1));l.item=id}});
 $('saveimp').onclick=async()=>{
- const lines=S.ilines.filter(l=>l.item&&num(l.qty)>0).map(l=>{const it=S.items.find(i=>i.id===l.item);return {item:l.item,name:it?.name||'',unit:inUnit(it),pq:+it?.packQty>1?+it.packQty:1,qty:num(l.qty),cost:num(String(l.cost).replace(/\./g,''))}});
+ const lines=S.ilines.filter(l=>l.item&&num(l.qty)>0).map(l=>{const it=S.items.find(i=>i.id===l.item);const u=l.unit||inUnit(it);return {item:l.item,name:it?.name||'',unit:u,pq:+it?.packQty>1&&u===it.packUnit?+it.packQty:1,qty:num(l.qty),cost:num(String(l.cost).replace(/\./g,''))}});
  if(!lines.length){toast('Chọn hàng và nhập số lượng');return}
  if(!db){toast('Chưa kết nối được dữ liệu');return}
  const btn=$('saveimp');btn.disabled=true;btn.textContent='Đang lưu…';
  try{
   const now=new Date();
-  const doc={id:'n-'+rid(),t:now.getTime(),day:dayStr(now),kind:'nhap',by:S.me||'',supplier:$('sup').value.trim(),note:$('inote').value.trim(),lines,total:lines.reduce((s,l)=>s+l.qty*l.cost,0)};
+  const doc={id:'n-'+rid(),t:now.getTime(),day:dayStr(now),kind:'nhap',by:S.me||'',supplier:'',note:'',lines,total:lines.reduce((s,l)=>s+l.qty*l.cost,0)};
   await api('saveImport',doc);refresh();
-  S.ilines=[newLine()];$('sup').value='';$('inote').value='';renderILines();
+  S.ilines=[newLine()];renderILines();
   toast('Đã lưu phiếu nhập '+fmt(doc.total)+'đ');
  }catch(e){toast('Lưu chưa được: '+errMsg(e));console.warn(e)}
  btn.disabled=false;btn.textContent='Lưu phiếu nhập';
 };
 function renderImports(){
- const sups=[...new Set(S.imports.map(i=>i.supplier).filter(Boolean))];
- $('suplist').innerHTML=sups.map(s=>'<option value="'+esc(s)+'">').join('');
  const list=S.imports.filter(i=>i.kind==='nhap'||i.kind==='chi');
  $('implist').innerHTML=list.length?list.slice(0,30).map(i=>'<div class="box" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>'+dayLabel(i.day)+' '+hm(i.t)+(i.kind==='chi'?' · Chi: '+esc(i.name):'')+(i.supplier?' · '+esc(i.supplier):'')+'</b><b>'+fmt(i.total)+'đ</b></div><div class="muted">'+(i.lines||[]).map(l=>esc(l.name)+' × '+fmt(l.qty)+' '+esc(l.unit)).join(', ')+(i.note?' — '+esc(i.note):'')+(i.by?' · '+esc(i.by):'')+'</div></div>').join(''):'<p class="muted">Chưa có phiếu nhập.</p>';
 }
