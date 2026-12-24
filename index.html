@@ -272,6 +272,10 @@ function modal(html,onOk,okText='Lưu'){
  setTimeout(()=>f.querySelector('input,select')?.focus(),30);
 }
 
+/* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
+const APPV='2026-12-24c';
+async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
 S.kt=ls.get('k247.kt')||'menu';if(!['menu','ton','nv'].includes(S.kt))S.kt='menu';
 function khoTab(k){S.kt=k;ls.set('k247.kt',k);document.querySelectorAll('#khotabs button').forEach(b=>b.classList.toggle('dark',b.dataset.k===k));document.querySelectorAll('[data-ks]').forEach(x=>x.classList.toggle('hide',x.dataset.ks!==k))}
