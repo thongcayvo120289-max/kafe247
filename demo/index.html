@@ -63,6 +63,7 @@ h3{font-size:17px;margin:18px 0 8px}
 .it span{font-weight:800;color:var(--acc);font-size:18px}
 .it.top3{background:light-dark(#f4e3cc,#3a2616)}
 .it em{position:absolute;top:8px;right:8px;background:var(--brown);color:#fff;font-style:normal;font-size:16px;font-weight:800;border-radius:99px;min-width:32px;height:32px;display:grid;place-items:center;padding:0 6px}
+.it i::before{content:'';width:28px;height:7px;border-radius:4px;background:#fff}
 .it small{font-size:13px;color:var(--mut)}
 .it i{position:absolute;right:0;bottom:0;width:62px;height:56px;display:grid;place-items:center;font-style:normal;font-size:38px;line-height:1;font-weight:700;color:#fff;background:#b5543c;border-radius:14px 0 12px 0}
 .it:active{transform:scale(.97)}
@@ -317,7 +318,7 @@ function renderMenu(){
  const itemById=Object.fromEntries(S.items.map(i=>[i.id,i]));
  $('menu').innerHTML=list.length?list.map(p=>{
   const it=p.itemId&&itemById[p.itemId];
-  return '<button class="it'+((p.rank??99)<=3?' top3':'')+'" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+fmt(p.price)+'</span>'+(it?'<small>Còn '+fmt(it.stock)+' '+esc(it.unit||'')+'</small>':'')+(inCart[p.id]?'<em>'+inCart[p.id]+'</em><i data-m="'+esc(p.id)+'" aria-label="Bớt 1">−</i>':'')+'</button>'}).join('')
+  return '<button class="it'+((p.rank??99)<=3?' top3':'')+'" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+fmt(p.price)+'</span>'+(it?'<small>Còn '+fmt(it.stock)+' '+esc(it.unit||'')+'</small>':'')+(inCart[p.id]?'<em>'+inCart[p.id]+'</em><i data-m="'+esc(p.id)+'" aria-label="Bớt 1"></i>':'')+'</button>'}).join('')
   :'<p class="muted">'+(!db&&!S.products.length?'Đang tải thực đơn…':S.products.length?'Không có món nào khớp.':'Chưa có món nào. Vào tab “Kho” để thêm món.')+'</p>';
 }
 function cartTotal(){return S.cart.reduce((s,c)=>s+c.q*c.price,0)}
