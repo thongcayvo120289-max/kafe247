@@ -116,6 +116,7 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
 .il .lt{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.il{grid-template-columns:minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.1fr) 44px}.il select[data-f=item]{grid-column:1/-1}.il .lt{grid-column:1/-1;text-align:left}.il [data-rm]{grid-row:2;grid-column:4}}
 .void td{text-decoration:line-through;color:var(--mut)}
+.ln.void b{text-decoration:line-through;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-weight:600;max-width:90vw}
 .status{font-size:13px;padding:2px 10px;border-radius:99px;background:#ffffff22}
 .modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:40;padding:16px}
@@ -152,7 +153,7 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
 <main id="v-ban" class="ban">
  <div class="pos">
   <section>
-   <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Tìm món…" style="flex:1;max-width:340px" autocomplete="off"></div>
+   <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Tìm món…" style="flex:1;max-width:340px" autocomplete="off"><button class="ghost hide" id="todaybtn">Đơn hôm nay</button></div>
    <div class="chips" id="chips"></div>
    <div class="menu" id="menu"><p class="muted">Đang tải thực đơn…</p></div>
   </section>
@@ -233,8 +234,6 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
   <div class="scroll"><table id="mtable" class="mt"><thead><tr><th>Tháng</th><th class="n">Doanh thu</th><th class="n">Chi phí</th><th class="n">Lợi nhuận</th><th class="n">LN/DT</th><th class="n">LN/CP</th></tr></thead><tbody></tbody></table></div>
   <p class="muted small" id="mnote"></p>
  </section>
- <h3>Danh sách đơn</h3>
- <div class="scroll"><table class="stack" id="otable"><thead><tr><th>Giờ</th><th>Món</th><th class="n">Tiền</th><th>Hình thức</th><th>Người bán</th><th></th></tr></thead><tbody></tbody></table></div>
 </main>
 
 <div class="modal hide" id="login"><div><h2>Kafe 247</h2><p class="muted">Nhập mã PIN của anh/chị để vào bán hàng.</p><form id="lf"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Mã PIN" aria-label="Mã PIN"><p class="danger" id="lerr"></p><button class="prim go">Vào</button></form></div></div>
@@ -277,7 +276,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24l';
+const APPV='2026-12-24m';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -571,8 +570,6 @@ async function loadReport(){
  const dl=x=>span>62?dayLabel(x)+'/'+x.slice(0,4):dayLabel(x);S.soText='Kafe 247 – '+(from===to?dl(from):dl(from)+' đến '+dl(to))+' (nghìn đồng)\nThu: '+k(rev)+(ck?' (CK '+k(ck)+')':'')+'\nChi: '+(chiLines.length?chiLines.map(([n,v])=>n+' '+k(v)).join('; '):'không')+'\nTổng chi: '+k(spend+chi)+'\nThực: '+k(rev-spend-chi);
  $('so').textContent=S.soText;
  loadMonths();
- const ol=[...orders].sort((a,b)=>b.t-a.t).slice(0,200);
- $('otable').tBodies[0].innerHTML=ol.length?ol.map(o=>'<tr class="'+(o.void?'void':'')+'"><td>'+(from===to?'':dayLabel(o.day)+' ')+hm(o.t)+'</td><td>'+o.items.map(l=>esc(l.n)+(l.q>1?' ×'+l.q:'')).join(', ')+'</td><td class="n"><b>'+fmt(o.total)+'</b></td><td>'+(o.pay==='ck'?'Chuyển khoản':'Tiền mặt')+(o.void?' · đã huỷ'+(o.voidBy?' ('+esc(o.voidBy)+')':''):'')+'</td><td>'+esc(o.by||'')+'</td><td>'+(o.void||!(S.perm||{}).huy?'':'<button class="ghost danger" data-void="'+esc(o.id)+'" data-day="'+esc(o.day)+'">Huỷ đơn</button>')+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Chưa có đơn nào.</td></tr>';
 }
 
 /* ---------- So sánh các tháng (chủ quán) ---------- */
@@ -632,10 +629,12 @@ const PERMS=[['nhap','Nhập hàng và ghi chi phí',true],['xem','Xem doanh thu
 const staffData=f=>({name:f.name.value.trim(),phone:f.phone.value.trim(),pin:f.pin.value.trim(),active:f.active.checked,...Object.fromEntries(PERMS.map(([k])=>[k,f[k].checked]))});
 $('newstaff').onclick=()=>modal(staffForm(),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',d);refresh();toast('Đã thêm '+d.name)});
 $('stable').addEventListener('click',e=>{const b=e.target.closest('[data-se]');if(!b)return;const s=S.staff.find(x=>x.id===b.dataset.se);modal(staffForm(s),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',{id:s.id,...d});refresh();toast('Đã lưu')})});
-$('otable').addEventListener('click',e=>{
- const b=e.target.closest('[data-void]');if(!b)return;
+function todayHTML(){const ol=[...(S.today.orders||[])].sort((a,b)=>b.t-a.t);return ol.length?ol.map(o=>'<div class="ln'+(o.void?' void':'')+'" style="grid-template-columns:minmax(0,1fr) auto"><div><b>'+hm(o.t)+' · '+fmt(o.total)+'đ</b> <span class="muted">'+(o.pay==='ck'?'CK':'TM')+(o.by?' · '+esc(o.by):'')+(o.void?' · đã huỷ'+(o.voidBy?' ('+esc(o.voidBy)+')':''):'')+'</span><div class="muted small">'+o.items.map(l=>esc(l.n)+(l.q>1?' ×'+l.q:'')).join(', ')+'</div></div><div>'+(o.void?'':'<button type="button" class="ghost danger" data-void="'+esc(o.id)+'">Huỷ</button>')+'</div></div>').join(''):'<p class="muted">Hôm nay chưa có đơn nào.</p>'}
+$('todaybtn').onclick=()=>{modal('<h2>Đơn hôm nay</h2><div id="todayl" style="max-height:60vh;overflow:auto">'+todayHTML()+'</div>',()=>{},'Đóng');[...document.querySelectorAll('.modal')].pop()?.querySelector('[data-x]')?.remove();};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-void]');if(!b)return;e.preventDefault();
  modal('<h2>Huỷ đơn này?</h2><p>Đơn sẽ bị gạch đi và không tính vào doanh thu. Nước đóng chai được cộng lại vào kho.</p>',async()=>{
-  await api('voidOrder',b.dataset.void);toast('Đã huỷ đơn');await refresh();loadReport();
+  await api('voidOrder',b.dataset.void);toast('Đã huỷ đơn');await refresh();if($('todayl'))$('todayl').innerHTML=todayHTML();if(location.hash==='#doanh-thu')loadReport();
  },'Huỷ đơn');
 });
 
@@ -668,7 +667,7 @@ function applyRole(){
  const P=S.perm||{},own=S.role==='owner';$('navKho').classList.toggle('hide',!own&&!P.menu);
  document.querySelectorAll('#khotabs [data-k=ton],#khotabs [data-k=nv]').forEach(b=>b.classList.toggle('hide',!own));if(!own&&S.kt!=='menu')khoTab('menu');$('navNhap').classList.toggle('hide',!P.nhap);$('navDt').classList.toggle('hide',!P.xem&&!P.huy);document.querySelectorAll('.onlyxem').forEach(x=>x.classList.toggle('hide',!P.xem));$('sosec').classList.toggle('hide',!P.gia);
  if((!P.nhap&&location.hash==='#nhap')||(!P.xem&&!P.huy&&location.hash==='#doanh-thu'))location.hash='#ban';
- $('newitem').classList.toggle('hide',S.role!=='owner');
+ $('newitem').classList.toggle('hide',S.role!=='owner');$('todaybtn').classList.toggle('hide',!P.huy);
  if(!own&&!P.menu&&location.hash==='#kho')location.hash='#ban';
  renderRanges();
 }
