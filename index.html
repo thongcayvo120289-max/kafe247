@@ -477,6 +477,7 @@ async function loadReport(){
  let days=[],imps=[],hist=[];
  if(S.range==='today'){days=[{day:S.day,orders:S.today.orders||[]}];imps=S.imports.filter(i=>i.day===S.day)}
  else if(S.pin){
+  $('kpis').innerHTML='<p class="muted">Đang tải số liệu…</p>';$('byday').innerHTML='';
   try{
    const r=await api('report',from,to);imps=r.imports;hist=r.history||[];
    const g={};for(const o of r.orders)(g[o.day]=g[o.day]||[]).push(o);days=Object.entries(g).map(([day,orders])=>({day,orders}));
