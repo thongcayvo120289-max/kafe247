@@ -224,7 +224,7 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
   <section><h3>Theo nhân viên</h3><div class="bars" id="bystaff"></div></section>
   <section id="sosec"><h3>Sổ thu chi</h3><pre class="box" id="so" style="white-space:pre-wrap;font:inherit;margin:0"></pre><button class="ghost" id="copyso" style="margin-top:8px">Chép sổ để gửi Zalo</button></section>
  </div>
- </div><section id="msec" class="hide"><h3>So sánh các tháng</h3>
+ </div><section id="msec" class="hide"><div class="row" style="justify-content:space-between"><h3 style="margin:0">So sánh các tháng</h3><div class="row"><button class="ghost" id="mprev">‹ Trước</button><button class="ghost" id="mnext">Sau ›</button></div></div>
   <div class="legend"><span><i style="background:var(--c1)"></i>Doanh thu</span><span><i style="background:var(--c2)"></i>Chi phí</span><span><i style="background:var(--c3)"></i>Lợi nhuận</span></div>
   <div id="mchart" class="mchart"></div>
   <div class="scroll"><table id="mtable" class="mt"><thead><tr><th>Tháng</th><th class="n">Doanh thu</th><th class="n">Chi phí</th><th class="n">Lợi nhuận</th><th class="n">LN/DT</th><th class="n">LN/CP</th></tr></thead><tbody></tbody></table></div>
@@ -273,7 +273,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24e';
+const APPV='2026-12-24f';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -565,25 +565,27 @@ async function loadReport(){
 }
 
 /* ---------- So sánh các tháng (chủ quán) ---------- */
-let mCache=null;
+let mCache=null,mOff=0;
 async function loadMonths(){
  if(S.role!=='owner'){$('msec').classList.add('hide');return}
  $('msec').classList.remove('hide');
- if(mCache&&Date.now()-mCache.t<120000){drawMonths(mCache.r);return}
- const d=new Date(),a=new Date(d.getFullYear(),d.getMonth()-5,1);
+ if(mCache&&mCache.off===mOff&&Date.now()-mCache.t<120000){drawMonths(mCache.r);return}
+ const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-5-mOff,1),d=mOff?new Date(n.getFullYear(),n.getMonth()-mOff+1,0):n;$('mnext').disabled=!mOff;
  $('mchart').innerHTML='<p class="muted">Đang tải…</p>';
- try{const r=await api('report',dayStr(a),dayStr(d));mCache={t:Date.now(),r};drawMonths(r)}catch(e){$('mchart').innerHTML='<p class="muted">Chưa tải được.</p>'}
+ try{const r=await api('report',dayStr(a),dayStr(d));mCache={t:Date.now(),r,off:mOff};drawMonths(r)}catch(e){$('mchart').innerHTML='<p class="muted">Chưa tải được.</p>'}
 }
 function drawMonths(r){
  const d=new Date(),cur=dayStr(d).slice(0,7),M=[];
- for(let k=5;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);M.push({m:dayStr(x).slice(0,7),rev:0,cost:0,rd:new Set(),cd:new Set()})}
+ for(let k=5+mOff;k>=mOff;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);M.push({m:dayStr(x).slice(0,7),rev:0,cost:0,rd:new Set(),cd:new Set()})}
  const at=k=>M.find(x=>x.m===k);
  const ok=(r.orders||[]).filter(o=>!o.void),appDays=new Set(ok.map(o=>o.day));
  for(const o of ok){const x=at(o.day.slice(0,7));if(x){x.rev+=o.total;x.rd.add(o.day)}}
  for(const h of (r.history||[]))if(!appDays.has(h.day)){const x=at(h.day.slice(0,7));if(x){x.rev+=h.total;x.rd.add(h.day);if(h.chi>0){x.cost+=h.chi;x.cd.add(h.day)}}}
  for(const i of (r.imports||[]))if(i.kind==='nhap'||i.kind==='chi'){const x=at(i.day.slice(0,7));if(x){x.cost+=+i.total||0;x.cd.add(i.day)}}
- for(const x of M){x.cov=x.rd.size?x.cd.size/x.rd.size:0;x.full=x.cost>0&&x.cov>=0.8;x.prof=x.rev-x.cost}
- const lab=x=>'T'+(+x.m.slice(5))+(x.m.slice(0,4)!==cur.slice(0,4)?'/'+x.m.slice(2,4):'');
+ const notes=[];for(const x of M){x.cov=x.rd.size?x.cd.size/x.rd.size:0;x.full=x.cost>0&&x.cov>=0.8;const mc=(r.monthCost||[]).find(c=>c.m===x.m);
+  if(mc&&!x.cd.size){x.cost=mc.chi;x.full=mc.du&&mc.chi>0;x.mark=notes.indexOf(mc.note)+1||notes.push(mc.note)}
+  x.prof=x.rev-x.cost}
+ const lab=x=>'T'+(+x.m.slice(5))+(x.m.slice(0,4)!==cur.slice(0,4)?'/'+x.m.slice(2,4):'')+(x.mark?'⁽'+'¹²³⁴⁵'[x.mark-1]+'⁾':'');
  const W=360,Hh=170,top=10,bot=22,gw=W/M.length,bw=Math.min(14,gw/4);
  const mx=Math.max(1,...M.map(x=>Math.max(x.rev,x.cost)));const y=v=>top+(Hh-top-bot)*(1-Math.max(0,v)/mx);
  let g='';M.forEach((x,i)=>{const cx=i*gw+gw/2;
@@ -594,8 +596,9 @@ function drawMonths(r){
  $('mtable').tBodies[0].innerHTML=[...M].reverse().map(x=>'<tr><td><b>'+lab(x)+'</b>'+(x.m===cur?'*':'')+'</td><td class="n">'+tr(x.rev)+'</td>'+
   (x.full?'<td class="n">'+tr(x.cost)+'</td><td class="n"><b>'+tr(x.prof)+'</b></td><td class="n">'+pct(x.prof,x.rev)+'</td><td class="n">'+pct(x.prof,x.cost)+'</td>'
    :'<td class="n na">'+(x.cost>0?tr(x.cost)+' (thiếu)':'chưa có')+'</td><td class="n na">–</td><td class="n na">–</td><td class="n na">–</td>')+'</tr>').join('');
- $('mnote').textContent='Số tính bằng triệu đồng. LN/DT: lợi nhuận bằng bao nhiêu % doanh thu; LN/CP: lợi nhuận bằng bao nhiêu % chi phí. Chi phí = tiền nhập hàng + chi khác. Tháng chưa ghi đủ chi phí (dưới 80% số ngày) thì chưa tính lợi nhuận, để không ra số lời ảo. * là tháng đang chạy.';
+ $('mnote').textContent='Số tính bằng triệu đồng. LN/DT: lợi nhuận bằng bao nhiêu % doanh thu; LN/CP: lợi nhuận bằng bao nhiêu % chi phí. Chi phí = tiền nhập hàng + chi khác. Tháng chưa ghi đủ chi phí (dưới 80% số ngày) thì chưa tính lợi nhuận, để không ra số lời ảo. * là tháng đang chạy.'+(notes.length?' '+notes.map((n,i)=>'('+(i+1)+') '+n+'.').join(' ')+' Nên lợi nhuận các tháng này cao hơn thực tế.':'');
 }
+$('mprev').onclick=()=>{mOff+=6;loadMonths()};$('mnext').onclick=()=>{mOff=Math.max(0,mOff-6);loadMonths()};
 $('copyso').onclick=async()=>{try{await navigator.clipboard.writeText(S.soText||'');toast('Đã chép, anh dán vào Zalo')}catch(e){toast('Máy không cho chép, anh giữ tay vào sổ để chép')}};
 /* ---------- Chi khác ---------- */
 const CHIQ=['Đá','Ly','Ống hút','Bao rác','Sữa Rich','Sữa đặc','Đường','Cacao','Lương','Chi linh tinh','Khác'];
