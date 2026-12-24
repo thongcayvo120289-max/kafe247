@@ -120,7 +120,7 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
 .mchart{--c1:#e39a2d;--c2:#9b6b4a;--c3:#2f8f5b}.legend{--c1:#e39a2d;--c2:#9b6b4a;--c3:#2f8f5b;display:flex;gap:14px;font-size:13px;color:var(--mut);margin:-4px 0 6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
 .mchart svg{width:100%;height:auto;display:block}.mchart text{font:11px system-ui;fill:var(--mut)}
 .mt{font-size:12.5px;width:100%}.mt td,.mt th{white-space:nowrap;padding:6px 3px}.mt th{white-space:normal;vertical-align:bottom}.mt .na{color:var(--mut);font-style:italic}
-.mi{display:none}.warn{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:10px;background:light-dark(#fff4dc,#3a2a10);color:light-dark(#7a4b00,#ffd58a);font-size:13.5px}
+.perm{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0}.perm label{display:flex;gap:8px;align-items:center;margin:6px 0}.perm input{width:auto;min-height:0}.mi{display:none}.warn{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:10px;background:light-dark(#fff4dc,#3a2a10);color:light-dark(#7a4b00,#ffd58a);font-size:13.5px}
 @media(max-width:600px){.cmp tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 10px;padding:9px 0!important}
 .cmp td{display:none!important;padding:0!important}.cmp td::before{display:none}
 .cmp td:first-child,.cmp td:nth-child(3).n,.cmp td:last-child{display:block!important}
@@ -136,9 +136,9 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
  <div class="top"><div class="brand"><h1>KAFE 247</h1><small><span id="clock"></span> · <span id="st">Đang kết nối…</span></small></div><div class="who"><b id="meName"></b><small id="meRole"></small></div><button id="logout" class="out">Đăng xuất</button></div>
  <nav id="nav">
   <a href="#ban" data-v="ban"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Bán hàng</span></a>
-  <a href="#nhap" data-v="nhap"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><span>Nhập hàng</span></a>
+  <a href="#nhap" data-v="nhap" id="navNhap"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><span>Nhập hàng</span></a>
   <a href="#kho" data-v="kho" id="navKho"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Kho</span></a>
-  <a href="#doanh-thu" data-v="doanh-thu"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg><span>Báo cáo</span></a>
+  <a href="#doanh-thu" data-v="doanh-thu" id="navDt"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg><span>Báo cáo</span></a>
  </nav>
 </header>
 
@@ -215,16 +215,16 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
 
 <main id="v-doanh-thu" class="hide">
  <div class="row" id="ranges"></div>
- <div class="kpis" id="kpis"></div>
+ <div class="onlyxem"><div class="kpis" id="kpis"></div>
  <div class="two">
   <section><h3>Bán theo món</h3><div class="bars" id="topitems"></div></section>
   <section><h3 id="byh">Doanh thu theo ngày</h3><div class="bars" id="byday"></div></section>
  </div>
  <div class="two">
   <section><h3>Theo nhân viên</h3><div class="bars" id="bystaff"></div></section>
-  <section><h3>Sổ thu chi</h3><pre class="box" id="so" style="white-space:pre-wrap;font:inherit;margin:0"></pre><button class="ghost" id="copyso" style="margin-top:8px">Chép sổ để gửi Zalo</button></section>
+  <section id="sosec"><h3>Sổ thu chi</h3><pre class="box" id="so" style="white-space:pre-wrap;font:inherit;margin:0"></pre><button class="ghost" id="copyso" style="margin-top:8px">Chép sổ để gửi Zalo</button></section>
  </div>
- <section id="msec" class="hide"><h3>So sánh các tháng</h3>
+ </div><section id="msec" class="hide"><h3>So sánh các tháng</h3>
   <div class="legend"><span><i style="background:var(--c1)"></i>Doanh thu</span><span><i style="background:var(--c2)"></i>Chi phí</span><span><i style="background:var(--c3)"></i>Lợi nhuận</span></div>
   <div id="mchart" class="mchart"></div>
   <div class="scroll"><table id="mtable" class="mt"><thead><tr><th>Tháng</th><th class="n">Doanh thu</th><th class="n">Chi phí</th><th class="n">Lợi nhuận</th><th class="n">LN/DT</th><th class="n">LN/CP</th></tr></thead><tbody></tbody></table></div>
@@ -273,7 +273,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24c';
+const APPV='2026-12-24d';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -538,9 +538,9 @@ async function loadReport(){
  const noCost=[...revDays].filter(d=>!costDays.has(d)).length;
  $('kpis').innerHTML=[
   ['big',fmt(rev),'Tiền bán (đ)'],['',fmt(nOrd),'Số đơn'],['',ok.length?fmt(cups):'–','Số ly / món bán'+(H.length?' (chỉ đơn trong app)':'')],
-  ['',fmt(spend),'Tiền nhập hàng'],['',fmt(chi),'Chi phí khác'],['big',fmt(rev-spend-chi),'Lời (bán − nhập − chi)']
+  ...((S.perm||{}).gia?[['',fmt(spend),'Tiền nhập hàng'],['',fmt(chi),'Chi phí khác'],['big',fmt(rev-spend-chi),'Lời (bán − nhập − chi)']]:[])
  ].map(([c,v,l])=>'<div class="kpi '+c+'"><b>'+v+'</b><span>'+l+'</span></div>').join('')
-  +(noCost?'<p class="warn">⚠ '+noCost+'/'+revDays.size+' ngày chưa ghi tiền nhập hàng hay chi phí'+(H.length?' (số cũ KiotViet chỉ có tiền bán)':'')+', nên số lời đang cao hơn thực tế.</p>':'')
+  +(noCost&&(S.perm||{}).gia?'<p class="warn">⚠ '+noCost+'/'+revDays.size+' ngày chưa ghi tiền nhập hàng hay chi phí'+(H.length?' (số cũ KiotViet chỉ có tiền bán)':'')+', nên số lời đang cao hơn thực tế.</p>':'')
   +(H.length?'<p class="muted small" style="grid-column:1/-1">Có '+H.length+' ngày lấy từ số cũ KiotViet ('+fmt(hRev)+'đ). Tiền mặt / chuyển khoản trong app: '+fmt(cash)+' / '+fmt(ck)+'.</p>':'<p class="muted small" style="grid-column:1/-1">Tiền mặt '+fmt(cash)+' · Chuyển khoản '+fmt(ck)+'</p>');
  const m={};for(const o of ok)for(const l of o.items){m[l.n]=m[l.n]||{q:0,v:0};m[l.n].q+=l.q;m[l.n].v+=l.q*l.pr}
  const top=Object.entries(m).sort((a,b)=>b[1].q-a[1].q||b[1].v-a[1].v);const mx=top[0]?.[1].q||1;
@@ -561,7 +561,7 @@ async function loadReport(){
  $('so').textContent=S.soText;
  loadMonths();
  const ol=[...orders].sort((a,b)=>b.t-a.t).slice(0,200);
- $('otable').tBodies[0].innerHTML=ol.length?ol.map(o=>'<tr class="'+(o.void?'void':'')+'"><td>'+(from===to?'':dayLabel(o.day)+' ')+hm(o.t)+'</td><td>'+o.items.map(l=>esc(l.n)+(l.q>1?' ×'+l.q:'')).join(', ')+'</td><td class="n"><b>'+fmt(o.total)+'</b></td><td>'+(o.pay==='ck'?'Chuyển khoản':'Tiền mặt')+(o.void?' · đã huỷ':'')+'</td><td>'+esc(o.by||'')+'</td><td>'+(o.void?'':'<button class="ghost danger" data-void="'+esc(o.id)+'" data-day="'+esc(o.day)+'">Huỷ đơn</button>')+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Chưa có đơn nào.</td></tr>';
+ $('otable').tBodies[0].innerHTML=ol.length?ol.map(o=>'<tr class="'+(o.void?'void':'')+'"><td>'+(from===to?'':dayLabel(o.day)+' ')+hm(o.t)+'</td><td>'+o.items.map(l=>esc(l.n)+(l.q>1?' ×'+l.q:'')).join(', ')+'</td><td class="n"><b>'+fmt(o.total)+'</b></td><td>'+(o.pay==='ck'?'Chuyển khoản':'Tiền mặt')+(o.void?' · đã huỷ'+(o.voidBy?' ('+esc(o.voidBy)+')':''):'')+'</td><td>'+esc(o.by||'')+'</td><td>'+(o.void||!(S.perm||{}).huy?'':'<button class="ghost danger" data-void="'+esc(o.id)+'" data-day="'+esc(o.day)+'">Huỷ đơn</button>')+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Chưa có đơn nào.</td></tr>';
 }
 
 /* ---------- So sánh các tháng (chủ quán) ---------- */
@@ -610,10 +610,12 @@ $('savechi').onclick=async()=>{
 };
 /* ---------- Nhân viên ---------- */
 function renderStaff(){
- $('stable').tBodies[0].innerHTML=S.staff.length?S.staff.map(s=>'<tr><td><b>'+esc(s.name)+'</b><span class="mi">'+[s.phone,s.pin?'PIN '+s.pin:'',s.active===false?'Đã nghỉ':'Đang làm'].filter(Boolean).map(esc).join(' · ')+'</span></td><td>'+esc(s.phone||'')+'</td><td>'+esc(s.pin||'')+'</td><td>'+(s.active===false?'Đã nghỉ':'Đang làm')+'</td><td><button class="ghost" data-se="'+esc(s.id)+'">Sửa</button></td></tr>').join(''):'<tr><td colspan="5" class="muted">Chưa có nhân viên. Bấm “+ Nhân viên” để thêm.</td></tr>';
+ $('stable').tBodies[0].innerHTML=S.staff.length?S.staff.map(s=>'<tr><td><b>'+esc(s.name)+'</b><span class="mi">'+[s.phone,s.pin?'PIN '+s.pin:'',s.active===false?'Đã nghỉ':'Đang làm',PERMS.filter(([k,,d])=>s[k]===undefined?d:s[k]).map(([,l])=>l.split(' ')[0]+' '+l.split(' ')[1]).join(', ')].filter(Boolean).map(esc).join(' · ')+'</span></td><td>'+esc(s.phone||'')+'</td><td>'+esc(s.pin||'')+'</td><td>'+(s.active===false?'Đã nghỉ':'Đang làm')+'</td><td><button class="ghost" data-se="'+esc(s.id)+'">Sửa</button></td></tr>').join(''):'<tr><td colspan="5" class="muted">Chưa có nhân viên. Bấm “+ Nhân viên” để thêm.</td></tr>';
 }
-function staffForm(s={}){return '<h2>'+(s.id?'Sửa nhân viên':'Thêm nhân viên')+'</h2><div class="form" style="grid-template-columns:minmax(0,1fr)"><label>Tên<input name="name" required value="'+esc(s.name)+'"></label><label>Điện thoại<input name="phone" inputmode="tel" value="'+esc(s.phone||'')+'"></label><label>Mã PIN đăng nhập (4–6 số)<input name="pin" inputmode="numeric" required value="'+esc(s.pin||'')+'"></label><label><span><input type="checkbox" name="active" style="width:auto;min-height:0"'+(s.active===false?'':' checked')+'> Đang làm</span></label></div>'}
-const staffData=f=>({name:f.name.value.trim(),phone:f.phone.value.trim(),pin:f.pin.value.trim(),active:f.active.checked});
+function staffForm(s={}){return '<h2>'+(s.id?'Sửa nhân viên':'Thêm nhân viên')+'</h2><div class="form" style="grid-template-columns:minmax(0,1fr)"><label>Tên<input name="name" required value="'+esc(s.name)+'"></label><label>Điện thoại<input name="phone" inputmode="tel" value="'+esc(s.phone||'')+'"></label><label>Mã PIN đăng nhập (4–6 số)<input name="pin" inputmode="numeric" required value="'+esc(s.pin||'')+'"></label><label><span><input type="checkbox" name="active" style="width:auto;min-height:0"'+(s.active===false?'':' checked')+'> Đang làm</span></label>'+
+ '<fieldset class="perm"><legend>Quyền (bán hàng thì ai cũng có)</legend>'+PERMS.map(([k,l,d])=>'<label><input type="checkbox" name="'+k+'"'+((s[k]===undefined?d:s[k])?' checked':'')+'> '+l+'</label>').join('')+'<p class="muted small">Doanh thu các ngày khác, lợi nhuận, thực đơn và nhân viên chỉ chủ quán xem được.</p></fieldset></div>'}
+const PERMS=[['nhap','Nhập hàng và ghi chi phí',true],['xem','Xem doanh thu hôm nay',true],['huy','Huỷ đơn trong ngày',false],['gia','Xem giá nhập, tiền nhập và khoản chi',false]];
+const staffData=f=>({name:f.name.value.trim(),phone:f.phone.value.trim(),pin:f.pin.value.trim(),active:f.active.checked,...Object.fromEntries(PERMS.map(([k])=>[k,f[k].checked]))});
 $('newstaff').onclick=()=>modal(staffForm(),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',d);refresh();toast('Đã thêm '+d.name)});
 $('stable').addEventListener('click',e=>{const b=e.target.closest('[data-se]');if(!b)return;const s=S.staff.find(x=>x.id===b.dataset.se);modal(staffForm(s),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',{id:s.id,...d});refresh();toast('Đã lưu')})});
 $('otable').addEventListener('click',e=>{
@@ -629,7 +631,7 @@ async function refresh(){
  if(!S.pin||busy)return;busy=true;
  try{
   const r=await api('getAll');const first=!db;db=true;
-  S.me=r.me.name;S.role=r.me.role;S.products=r.products;S.items=r.items;S.staff=r.staff;S.imports=r.imports;
+  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;S.staff=r.staff;S.imports=r.imports;
   if(r.day&&r.day!==S.day)S.day=r.day;
   const ids=new Set(r.orders.map(o=>o.id));
   S.today={orders:[...r.orders,...pending.filter(p=>p.o.day===S.day&&!ids.has(p.o.id)).map(p=>p.o)]};
@@ -646,6 +648,8 @@ async function refresh(){
 function applyRole(){
  $('meName').textContent=S.me;$('meRole').textContent=S.role==='owner'?'Chủ quán':'Nhân viên';
  $('navKho').classList.toggle('hide',S.role!=='owner');
+ const P=S.perm||{};$('navNhap').classList.toggle('hide',!P.nhap);$('navDt').classList.toggle('hide',!P.xem&&!P.huy);document.querySelectorAll('.onlyxem').forEach(x=>x.classList.toggle('hide',!P.xem));$('sosec').classList.toggle('hide',!P.gia);
+ if((!P.nhap&&location.hash==='#nhap')||(!P.xem&&!P.huy&&location.hash==='#doanh-thu'))location.hash='#ban';
  $('newitem').classList.toggle('hide',S.role!=='owner');
  if(S.role!=='owner'&&location.hash==='#kho')location.hash='#ban';
  renderRanges();
