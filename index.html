@@ -279,8 +279,8 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24i';
-async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
+const APPV='2026-12-24k';
+async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='2026-12-24k']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
 S.kt=ls.get('k247.kt')||'menu';if(!['menu','ton','nv'].includes(S.kt))S.kt='menu';
@@ -519,7 +519,7 @@ function rangeDays(r){
  if(r==='all')return ['2023-01-01',dayStr(b)];
  return [dayStr(a),dayStr(b)];
 }
-function renderRanges(){RANGES=S.role==='owner'?RANGES_ALL:RANGES_ALL.slice(0,1);if(!RANGES.some(r=>r[0]===S.range))S.range='today';$('ranges').innerHTML=RANGES.map(([k,l])=>'<button data-r="'+k+'">'+l+'</button>').join('')}
+function renderRanges(){RANGES=S.role==='owner'||S.perm?.baocao?RANGES_ALL:RANGES_ALL.slice(0,1);if(!RANGES.some(r=>r[0]===S.range))S.range='today';$('ranges').innerHTML=RANGES.map(([k,l])=>'<button data-r="'+k+'">'+l+'</button>').join('')}
 $('ranges').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.range=b.dataset.r;loadReport()}});
 let repSeq=0;
 async function loadReport(){
@@ -577,7 +577,7 @@ async function loadReport(){
 /* ---------- So sánh các tháng (chủ quán) ---------- */
 let mCache=null,mOff=0;
 async function loadMonths(){
- if(S.role!=='owner'){$('msec').classList.add('hide');return}
+ if(S.role!=='owner'&&!S.perm?.baocao){$('msec').classList.add('hide');return}
  $('msec').classList.remove('hide');
  if(mCache&&mCache.off===mOff&&Date.now()-mCache.t<120000){drawMonths(mCache.r);return}
  const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-5-mOff,1),d=mOff?new Date(n.getFullYear(),n.getMonth()-mOff+1,0):n;$('mnext').disabled=!mOff;
@@ -627,7 +627,7 @@ function renderStaff(){
 }
 function staffForm(s={}){return '<h2>'+(s.id?'Sửa nhân viên':'Thêm nhân viên')+'</h2><div class="form" style="grid-template-columns:minmax(0,1fr)"><label>Tên<input name="name" required value="'+esc(s.name)+'"></label><label>Điện thoại<input name="phone" inputmode="tel" value="'+esc(s.phone||'')+'"></label><label>Mã PIN đăng nhập (4–6 số)<input name="pin" inputmode="numeric" required value="'+esc(s.pin||'')+'"></label><label><span><input type="checkbox" name="active" style="width:auto;min-height:0"'+(s.active===false?'':' checked')+'> Đang làm</span></label>'+
  '<fieldset class="perm"><legend>Quyền (bán hàng thì ai cũng có)</legend>'+PERMS.map(([k,l,d])=>'<label><input type="checkbox" name="'+k+'"'+((s[k]===undefined?d:s[k])?' checked':'')+'> '+l+'</label>').join('')+'<p class="muted small">Doanh thu các ngày khác, lợi nhuận và nhân viên chỉ chủ quán xem được. Muốn bỏ món thì bỏ dấu “Hiện trên màn hình bán”, số bán cũ vẫn giữ.</p></fieldset></div>'}
-const PERMS=[['nhap','Nhập hàng và ghi chi phí',true],['xem','Xem doanh thu hôm nay',true],['huy','Huỷ đơn trong ngày',false],['gia','Xem giá nhập, tiền nhập và khoản chi',false],['menu','Sửa thực đơn (thêm món, sửa giá, ẩn món)',false]];
+const PERMS=[['nhap','Nhập hàng và ghi chi phí',true],['xem','Xem doanh thu hôm nay',true],['huy','Huỷ đơn trong ngày',false],['gia','Xem giá nhập, tiền nhập và khoản chi',false],['menu','Sửa thực đơn (thêm món, sửa giá, ẩn món)',false],['baocao','Xem báo cáo các ngày trước, theo tháng và lời lãi',false]];
 const staffData=f=>({name:f.name.value.trim(),phone:f.phone.value.trim(),pin:f.pin.value.trim(),active:f.active.checked,...Object.fromEntries(PERMS.map(([k])=>[k,f[k].checked]))});
 $('newstaff').onclick=()=>modal(staffForm(),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',d);refresh();toast('Đã thêm '+d.name)});
 $('stable').addEventListener('click',e=>{const b=e.target.closest('[data-se]');if(!b)return;const s=S.staff.find(x=>x.id===b.dataset.se);modal(staffForm(s),async f=>{const d=staffData(f);if(!d.name)return false;await api('saveStaff',{id:s.id,...d});refresh();toast('Đã lưu')})});
@@ -652,7 +652,7 @@ async function refresh(){
 }
 function applyAll(r){
  {const first=!db;db=true;
-  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true,menu:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;ls.set('k247.menu',{p:r.products,i:r.items});S.staff=r.staff;S.imports=r.imports;
+  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true,menu:true,baocao:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;ls.set('k247.menu',{p:r.products,i:r.items});S.staff=r.staff;S.imports=r.imports;
   if(r.day&&r.day!==S.day)S.day=r.day;
   const ids=new Set(r.orders.map(o=>o.id));
   S.today={orders:[...r.orders,...pending.filter(p=>p.o.day===S.day&&!ids.has(p.o.id)).map(p=>p.o)]};
