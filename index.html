@@ -58,13 +58,14 @@ h3{font-size:17px;margin:18px 0 8px}
 .chips button{flex:none;min-height:38px;border-radius:99px;font-size:14px;font-weight:600}
 .chips button.on{background:var(--brown);color:#fff}
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.it{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:12px;min-height:92px;border-radius:14px;background:var(--card);border:2px solid transparent;position:relative}
-.it b{font-weight:600;line-height:1.25;font-size:15px}
-.it span{font-weight:700;color:var(--acc);font-size:15px}
+.it{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:12px;min-height:108px;border-radius:14px;background:var(--card);border:2px solid transparent;position:relative}
+.it b{font-weight:700;line-height:1.25;font-size:17px;padding-right:30px}
+.it span{font-weight:800;color:var(--acc);font-size:18px}
 .it.top3{background:light-dark(#f4e3cc,#3a2616)}
-.it em{position:absolute;top:8px;right:8px;background:var(--brown);color:#fff;font-style:normal;font-size:13px;font-weight:700;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;padding:0 6px}
-.it small{font-size:12px;color:var(--mut)}
-.it i{position:absolute;right:0;bottom:0;width:48px;height:44px;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:700;color:#fff;background:#b5543c;border-radius:14px 0 12px 0}
+.it em{position:absolute;top:8px;right:8px;background:var(--brown);color:#fff;font-style:normal;font-size:16px;font-weight:800;border-radius:99px;min-width:32px;height:32px;display:grid;place-items:center;padding:0 6px}
+.it i::before{content:'';width:28px;height:7px;border-radius:4px;background:#fff}
+.it small{font-size:13px;color:var(--mut)}
+.it i{position:absolute;right:0;bottom:0;width:62px;height:56px;display:grid;place-items:center;font-style:normal;font-size:38px;line-height:1;font-weight:700;color:#fff;background:#b5543c;border-radius:14px 0 12px 0}
 .it:active{transform:scale(.97)}
 .cart{background:var(--card);border-radius:16px;padding:14px;position:sticky;top:120px;max-height:calc(100vh - 136px);overflow:auto;display:flex;flex-direction:column}
 .lines{overflow:auto;flex:1 1 auto;min-height:150px;margin:6px 0}
@@ -278,7 +279,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24h';
+const APPV='2026-12-24i';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -317,7 +318,7 @@ function renderMenu(){
  const itemById=Object.fromEntries(S.items.map(i=>[i.id,i]));
  $('menu').innerHTML=list.length?list.map(p=>{
   const it=p.itemId&&itemById[p.itemId];
-  return '<button class="it'+((p.rank??99)<=3?' top3':'')+'" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+fmt(p.price)+'</span>'+(it?'<small>Còn '+fmt(it.stock)+' '+esc(it.unit||'')+'</small>':'')+(inCart[p.id]?'<em>'+inCart[p.id]+'</em><i data-m="'+esc(p.id)+'" aria-label="Bớt 1">−</i>':'')+'</button>'}).join('')
+  return '<button class="it'+((p.rank??99)<=3?' top3':'')+'" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+fmt(p.price)+'</span>'+(it?'<small>Còn '+fmt(it.stock)+' '+esc(it.unit||'')+'</small>':'')+(inCart[p.id]?'<em>'+inCart[p.id]+'</em><i data-m="'+esc(p.id)+'" aria-label="Bớt 1"></i>':'')+'</button>'}).join('')
   :'<p class="muted">'+(!db&&!S.products.length?'Đang tải thực đơn…':S.products.length?'Không có món nào khớp.':'Chưa có món nào. Vào tab “Kho” để thêm món.')+'</p>';
 }
 function cartTotal(){return S.cart.reduce((s,c)=>s+c.q*c.price,0)}
