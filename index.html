@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kafe 247">
@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-180.png">
 <title>Kafe 247 – Bán hàng</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#17110d);--ink:light-dark(#22160f,#f4ece4);--mut:light-dark(#7a6a5e,#b4a597);
@@ -22,6 +22,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
+html,body,button,a,.it{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.demo{background:#c0392b;color:#fff;text-align:center;font-weight:700;padding:6px;font-size:14px}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);width:100%}
@@ -61,6 +64,7 @@ h3{font-size:17px;margin:18px 0 8px}
 .it.top3{background:light-dark(#f4e3cc,#3a2616)}
 .it em{position:absolute;top:8px;right:8px;background:var(--brown);color:#fff;font-style:normal;font-size:13px;font-weight:700;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;padding:0 6px}
 .it small{font-size:12px;color:var(--mut)}
+.it i{position:absolute;right:0;bottom:0;width:48px;height:44px;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:700;color:#fff;background:#b5543c;border-radius:14px 0 12px 0}
 .it:active{transform:scale(.97)}
 .cart{background:var(--card);border-radius:16px;padding:14px;position:sticky;top:120px;max-height:calc(100vh - 136px);overflow:auto;display:flex;flex-direction:column}
 .lines{overflow:auto;flex:1 1 auto;min-height:150px;margin:6px 0}
@@ -246,13 +250,14 @@ const dayLabel=s=>{const[y,m,d]=s.split('-');return d+'/'+m};
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEMO=false,LSP=DEMO?'demo.':'';
+const ls={get(k,d){if(k!=='k247.pin')k=LSP+k;try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(k!=='k247.pin')k=LSP+k;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const HOLDER=ls.get('cafe.dev',null)||(()=>{const h='d'+rid();ls.set('cafe.dev',h);return h})();
 
 const S={products:[],items:[],today:{orders:[]},imports:[],cart:ls.get('cafe.cart',[]),pay:'cash',given:0,grp:'Tất cả',q:'',range:'today',ilines:[],day:dayStr(),staff:[],me:'',role:'',pin:ls.get('k247.pin','')};
 let db=false;
 const EXEC='https://script.google.com/macros/s/AKfycbyBO-vu9_2vY5l6Yh1rcUPfRB1LYU-MAJMIFsBQZnhPDodvrxaUjIAmlTIwm4a5wmad/exec';
-const api=(fn,...a)=>window.google?.script?.run?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](S.pin,...a))
+const api=(fn,...a)=>DEMO&&!['getAll','login','report'].includes(fn)?new Promise(ok=>setTimeout(()=>ok({id:'demo'}),300)):window.google?.script?.run?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](S.pin,...a))
  :fetch(EXEC,{method:'POST',credentials:'omit',body:JSON.stringify({fn,pin:S.pin,args:a})}).then(r=>r.json()).then(r=>{if(r.err)throw new Error(r.err);return r.ok});
 const errMsg=e=>(e&&e.message)||String(e||'lỗi');
 
@@ -273,7 +278,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24f';
+const APPV='2026-12-24h';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);
 /* ---------- Kho: mục con ---------- */
@@ -291,6 +296,7 @@ function route(){
  views.forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
  if(v==='doanh-thu')loadReport();
+ if(v==='ban')renderMenu();
 }
 addEventListener('hashchange',route);
 
@@ -311,8 +317,8 @@ function renderMenu(){
  const itemById=Object.fromEntries(S.items.map(i=>[i.id,i]));
  $('menu').innerHTML=list.length?list.map(p=>{
   const it=p.itemId&&itemById[p.itemId];
-  return '<button class="it'+((p.rank??99)<=3?' top3':'')+'" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+fmt(p.price)+'</span>'+(it?'<small>Còn '+fmt(it.stock)+' '+esc(it.unit||'')+'</small>':'')+(inCart[p.id]?'<em>'+inCart[p.id]+'</em>':'')+'</button>'}).join('')
-  :'<p class="muted">'+(S.products.length?'Không có món nào khớp.':'Chưa có món nào. Vào tab “Kho” để thêm món.')+'</p>';
+  return '<button class="it'+((p.rank??99)<=3?' top3':'')+'" data-p="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+fmt(p.price)+'</span>'+(it?'<small>Còn '+fmt(it.stock)+' '+esc(it.unit||'')+'</small>':'')+(inCart[p.id]?'<em>'+inCart[p.id]+'</em><i data-m="'+esc(p.id)+'" aria-label="Bớt 1">−</i>':'')+'</button>'}).join('')
+  :'<p class="muted">'+(!db&&!S.products.length?'Đang tải thực đơn…':S.products.length?'Không có món nào khớp.':'Chưa có món nào. Vào tab “Kho” để thêm món.')+'</p>';
 }
 function cartTotal(){return S.cart.reduce((s,c)=>s+c.q*c.price,0)}
 function saveCart(){ls.set('cafe.cart',S.cart)}
@@ -336,7 +342,10 @@ function addToCart(id){
  if(c)c.q++;else S.cart.push({id,name:p.name,price:+p.price||0,q:1});
  S.given=0;renderCart();renderMenu();
 }
-$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)addToCart(b.dataset.p)});
+$('menu').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){subCart(m.dataset.m);return}const b=e.target.closest('[data-p]');if(b)addToCart(b.dataset.p)});
+function subCart(id){const c=S.cart.find(x=>x.id===id);if(!c)return;c.q--;if(c.q<=0)S.cart=S.cart.filter(x=>x!==c);S.given=0;renderCart();renderMenu()}
+document.addEventListener('gesturestart',e=>e.preventDefault());
+{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<400&&!e.target.closest('input,select,textarea')){e.preventDefault();e.target.click()}lt=n},{passive:false})}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){S.grp=b.dataset.g;renderMenu()}});
 $('q').addEventListener('input',e=>{S.q=e.target.value;renderMenu()});
 $('lines').addEventListener('click',e=>{
@@ -633,8 +642,16 @@ let busy=false;
 async function refresh(){
  if(!S.pin||busy)return;busy=true;
  try{
-  const r=await api('getAll');const first=!db;db=true;
-  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true,menu:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;S.staff=r.staff;S.imports=r.imports;
+  applyAll(await api('getAll'));
+ }catch(e){
+  const m=errMsg(e);
+  if(/PIN/.test(m)){S.pin='';ls.set('k247.pin','');showLogin(m)}else setStatus('Mất mạng, đang thử lại…');
+ }
+ busy=false;
+}
+function applyAll(r){
+ {const first=!db;db=true;
+  S.me=r.me.name;S.role=r.me.role;S.perm=r.me.perm||(S.role==='owner'?{nhap:true,huy:true,xem:true,gia:true,menu:true}:{nhap:true,xem:true});S.products=r.products;S.items=r.items;ls.set('k247.menu',{p:r.products,i:r.items});S.staff=r.staff;S.imports=r.imports;
   if(r.day&&r.day!==S.day)S.day=r.day;
   const ids=new Set(r.orders.map(o=>o.id));
   S.today={orders:[...r.orders,...pending.filter(p=>p.o.day===S.day&&!ids.has(p.o.id)).map(p=>p.o)]};
@@ -642,11 +659,7 @@ async function refresh(){
   if(!document.querySelector('#ilines select:focus'))renderILines();
   if(location.hash==='#doanh-thu'&&(S.range==='today'||first))loadReport();
   updStatus();
- }catch(e){
-  const m=errMsg(e);
-  if(/PIN/.test(m)){S.pin='';ls.set('k247.pin','');showLogin(m)}else setStatus('Mất mạng, đang thử lại…');
  }
- busy=false;
 }
 function applyRole(){
  $('meName').textContent=S.me;$('meRole').textContent=S.role==='owner'?'Chủ quán':'Nhân viên';
@@ -660,7 +673,7 @@ function applyRole(){
 function showLogin(msg){$('login').classList.remove('hide');$('lerr').textContent=msg||'';$('pin').value='';setTimeout(()=>$('pin').focus(),50)}
 $('lf').onsubmit=async e=>{e.preventDefault();const p=$('pin').value.trim();if(!p)return;
  $('lerr').textContent='Đang kiểm tra…';
- try{S.pin=p;const w=await api('login');S.me=w.name;S.role=w.role;ls.set('k247.pin',p);$('login').classList.add('hide');toast('Xin chào '+w.name);await refresh();flush()}
+ try{S.pin=p;const w=await api('login');S.me=w.name;S.role=w.role;ls.set('k247.pin',p);$('login').classList.add('hide');toast('Xin chào '+w.name);if(w.all)applyAll(w.all);else await refresh();flush()}
  catch(err){S.pin='';$('lerr').textContent=errMsg(err)}};
 $('logout').onclick=()=>{S.pin='';S.me='';S.role='';$('meName').textContent='';$('meRole').textContent='';ls.set('k247.pin','');showLogin('')};
 setInterval(()=>{if(!document.hidden)refresh()},30000);
@@ -668,6 +681,8 @@ setInterval(()=>{const d=dayStr();if(d!==S.day){S.day=d;S.today={orders:[]};refr
  const n=new Date();$('clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+' · '+pad(n.getDate())+'/'+pad(n.getMonth()+1)},5000);
 {const n=new Date();$('clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+' · '+pad(n.getDate())+'/'+pad(n.getMonth()+1)}
 
+{const c=S.pin&&ls.get('k247.menu',null);if(c){S.products=c.p||[];S.items=c.i||[]}}
+if(DEMO)document.body.insertAdjacentHTML('afterbegin','<div class="demo">BẢN THỬ · bấm thoải mái, đơn không được lưu</div>');
 route();renderCart();renderMenu();renderILines();renderRanges();
 if(S.pin){refresh().then(flush)}else showLogin('');
 }
