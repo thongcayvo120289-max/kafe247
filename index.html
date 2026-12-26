@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Kafe 247">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1c120c">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <title>Kafe 247 – Bán hàng</title>
@@ -24,6 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pr
 button,input,select{font:inherit;color:inherit}
 html,body,button,a,.it{touch-action:manipulation;-webkit-text-size-adjust:100%}
 button,.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.instbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#e39a2d;color:#1c120c;font-weight:700;font-size:15px}.instbar span{flex:1}.instbar button{min-height:38px}.instbar.hide{display:none}
 .demo{background:#c0392b;color:#fff;text-align:center;font-weight:700;padding:6px;font-size:14px}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -141,6 +143,7 @@ label{font-size:14px;color:var(--mut);display:grid;gap:4px}
 </head>
 <body>
 <header>
+ <div id="instbar" class="instbar hide"><span>Cài app để mở toàn màn hình</span><button id="instbtn" class="prim">Cài app</button><button id="instx" class="ghost" aria-label="Ẩn">×</button></div>
  <div class="top"><div class="brand"><h1>KAFE 247</h1><small><span id="clock"></span> · <span id="st">Đang kết nối…</span></small></div><div class="who"><b id="meName"></b><small id="meRole"></small></div><button id="logout" class="out">Đăng xuất</button></div>
  <nav id="nav">
   <a href="#ban" data-v="ban"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Bán hàng</span></a>
@@ -276,7 +279,7 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-24n';
+const APPV='2026-12-26a';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);setTimeout(checkVer,1500);addEventListener('pageshow',e=>{if(e.persisted)checkVer()});
 /* ---------- Kho: mục con ---------- */
@@ -343,6 +346,7 @@ function addToCart(id){
 $('menu').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){subCart(m.dataset.m);return}const b=e.target.closest('[data-p]');if(b)addToCart(b.dataset.p)});
 function subCart(id){const c=S.cart.find(x=>x.id===id);if(!c)return;c.q--;if(c.q<=0)S.cart=S.cart.filter(x=>x!==c);S.given=0;renderCart();renderMenu()}
 document.addEventListener('gesturestart',e=>e.preventDefault());
+{let ip=null;const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;if(!sa&&!ls.get('k247.noinst',false))$('instbar').classList.remove('hide')});$('instbtn').onclick=async()=>{if(!ip)return;ip.prompt();const r=await ip.userChoice.catch(()=>null);ip=null;$('instbar').classList.add('hide')};$('instx').onclick=()=>{ls.set('k247.noinst',true);$('instbar').classList.add('hide')};addEventListener('appinstalled',()=>$('instbar').classList.add('hide'))}
 {let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<400&&!e.target.closest('input,select,textarea')){e.preventDefault();e.target.click()}lt=n},{passive:false})}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){S.grp=b.dataset.g;renderMenu()}});
 $('q').addEventListener('input',e=>{S.q=e.target.value;renderMenu()});
