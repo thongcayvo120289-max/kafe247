@@ -279,7 +279,9 @@ function modal(html,onOk,okText='Lưu'){
 }
 
 /* ---------- tự cập nhật bản mới (trang GitHub) ---------- */
-const APPV='2026-12-29b';
+/* Trước ngày này, ngày nào có số KiotViet thì lấy số KiotViet (app chỉ bán thử) */
+const APP_START='2027-01-04';
+const APPV='2026-12-31a';
 async function checkVer(){if(window.google?.script?.run||document.querySelector('.modal:not(#login)'))return;try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!location.search.includes('v='+m[1]))location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(checkVer,300000);setTimeout(checkVer,1500);addEventListener('pageshow',e=>{if(e.persisted)checkVer()});
 /* ---------- Kho: mục con ---------- */
@@ -536,7 +538,8 @@ async function loadReport(){
   $('kpis').innerHTML='<p class="muted">Đang tải số liệu…</p>';$('byday').innerHTML='';
   try{
    const r=await api('report',from,to);imps=r.imports;hist=r.history||[];
-   const g={};for(const o of r.orders)(g[o.day]=g[o.day]||[]).push(o);days=Object.entries(g).map(([day,orders])=>({day,orders}));
+   const hd=new Set(hist.filter(h=>h.day<APP_START).map(h=>h.day));
+   const g={};for(const o of r.orders)if(!hd.has(o.day))(g[o.day]=g[o.day]||[]).push(o);days=Object.entries(g).map(([day,orders])=>({day,orders}));
   }catch(e){toast('Chưa tải được số liệu');console.warn(e)}
  }
  if(seq!==repSeq)return;
@@ -591,7 +594,8 @@ function drawMonths(r){
  const d=new Date(),cur=dayStr(d).slice(0,7),M=[];
  for(let k=5+mOff;k>=mOff;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);M.push({m:dayStr(x).slice(0,7),rev:0,cost:0,rd:new Set(),cd:new Set()})}
  const at=k=>M.find(x=>x.m===k);
- const ok=(r.orders||[]).filter(o=>!o.void),appDays=new Set(ok.map(o=>o.day));
+ const hd=new Set((r.history||[]).filter(h=>h.day<APP_START).map(h=>h.day));
+ const ok=(r.orders||[]).filter(o=>!o.void&&!hd.has(o.day)),appDays=new Set(ok.map(o=>o.day));
  for(const o of ok){const x=at(o.day.slice(0,7));if(x){x.rev+=o.total;x.rd.add(o.day)}}
  for(const h of (r.history||[]))if(!appDays.has(h.day)){const x=at(h.day.slice(0,7));if(x){x.rev+=h.total;x.rd.add(h.day);if(h.chi>0){x.cost+=h.chi;x.cd.add(h.day)}}}
  for(const i of (r.imports||[]))if(i.kind==='nhap'||i.kind==='chi'){const x=at(i.day.slice(0,7));if(x){x.cost+=+i.total||0;x.cd.add(i.day)}}
